@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Sumikage 墨影</title>
+  <script type="module" crossorigin src="./assets/main-DZsFlhfs.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/main-DSlN0AKK.css">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sumikage 墨影">
+  <meta property="og:description" content="A samurai hack and slash painted in ink. Plays in the browser, on computers and phones.">
+  <meta property="og:url" content="https://arthurnobrega12.github.io/sumikage/">
+  <meta property="og:image" content="https://arthurnobrega12.github.io/sumikage/capa.jpg">
+  <meta name="description" content="A samurai hack and slash painted in ink. Plays in the browser, on computers and phones.">
+  <meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+  <script data-tela="">{
+const tela = globalThis.__tela ??= (() => {
+  const BAIXA = 330, raiz = document.documentElement, antes = new WeakMap(), dedo = (q) => !!globalThis.matchMedia?.(q).matches;
+  const T = {
+    toque: dedo('(pointer: coarse)') && !dedo('(any-pointer: fine)'), girada: false, k: 1, w: innerWidth, h: innerHeight,
+    // where a finger is, or the place an element takes, as the game sees them: its top is the right side of an upright phone
+    x: (e) => (T.girada ? e.clientY : e.clientX) / T.k,
+    y: (e) => (T.girada ? T.h - e.clientX / T.k : e.clientY / T.k),
+    lugar(el) { const r = el.getBoundingClientRect(), g = T.girada, k = T.k, x = (g ? r.top : r.left) / k, y = g ? T.h - r.right / k : r.top / k, width = (g ? r.height : r.width) / k, height = (g ? r.width : r.height) / k; return { x, y, width, height, right: x + width, bottom: y + height }; },
+    // the platform may know better than the browser whether this is a phone
+    liga(on) { if (on === T.toque) return; T.toque = on; dispatchEvent(new Event('resize')); },
+    mede() {
+      const W = innerWidth, H = innerHeight, g = T.girada = T.toque && H > W, k = T.k = T.toque ? Math.min(1, (Math.min(W, H) || BAIXA) / BAIXA) : 1, b = document.body?.style;
+      T.w = (g ? H : W) / k; T.h = (g ? W : H) / k;
+      raiz.classList.toggle('girada', g);
+      // the styles measure with these two, never with vw and vh. In px on a phone: there 100vh may count what the bars of the browser cover
+      for (const [n, v] of [['--vw', T.w], ['--vh', T.h]]) if (T.toque) raiz.style.setProperty(n, v / 100 + 'px'); else raiz.style.removeProperty(n);
+      if (k < 1) raiz.style.setProperty('--k', k); else raiz.style.removeProperty('--k');
+      if (b) Object.assign(b, g || k < 1 ? { position: 'fixed', inset: '0 auto auto 0', width: T.w + 'px', height: T.h + 'px', transformOrigin: '0 0', transform: (g ? `translateX(${W}px) rotate(90deg)` : '') + (k < 1 ? ` scale(${k})` : '') } : { position: '', inset: '', width: '', height: '', transformOrigin: '', transform: '' });
+      for (const s of document.styleSheets) { try { regras(s.cssRules, g, k); } catch { /* a sheet of someone else */ } }
+    },
+  };
+  // The rules for small screens ask the browser for its sides: lying down, each asks for the other one, and drawn smaller, for as much less
+  const OUTRO = { width: 'height', height: 'width', landscape: 'portrait', portrait: 'landscape' }, regras = (L, g, z) => {
+    for (const r of L) {
+      if (!r.media) continue;
+      if (!antes.has(r)) antes.set(r, r.media.mediaText);
+      const t = antes.get(r), u = g ? t.replace(/\b(?:width|height|landscape|portrait)\b/g, (k) => OUTRO[k]) : t, n = z < 1 ? u.replace(/([\d.]+)px/g, (_, v) => v * z + 'px') : u;
+      if (r.media.mediaText !== n) r.media.mediaText = n;
+    }
+  };
+  addEventListener('resize', T.mede); T.mede();
+  return T;
+})();
+}</script>
+<script>(() => {
+// The 3D models inside the single page (npm run artifact): the same .glb, written so that gzip finds much more repetition.
+// Whole numbers (scripts/alivia.mjs already rounded them), each one told as the distance from a neighbour, byte by byte in layers.
+// `aperta` runs in the build, `abre` in the page: what comes out is the .glb that alivia made, except the skin weights of the
+// hero, kept in 8 bits like the ones of the enemies. No imports here: the build pastes this file in the page.
+const PASSO = { NORMAL: 1 / 256, POSITION: 1 / 16384, TEXCOORD_0: 1 / 8192, _TRACO: 1 / 4096, rotation: 1 / 16384, translation: 1 / 16384, scale: 1 / 4096 };
+const PARTES = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, BYTES = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
+
+// Which numbers go together, read from the description of the model itself: the same list on both sides
+function plano(j) {
+  const visto = new Set(), P = [], G = new Map();
+  const acessor = (i, nome) => {
+    const a = j.accessors[i], v = j.bufferViews[a.bufferView], c = PARTES[a.type], b = BYTES[a.componentType];
+    return { nome, n: a.count, c, tipo: a.componentType, q: a.componentType === 5126 ? PASSO[nome] ?? 0 : 0, passo: v.byteStride || c * b, em: (v.byteOffset || 0) + (a.byteOffset || 0), b };
+  };
+  const junta = (A, prim) => { if (!G.has(A.nome)) G.set(A.nome, []); G.get(A.nome).push({ ...A, prim }); };
+  for (const m of j.meshes ?? []) for (const p of m.primitives) {
+    const prim = P.length; let ind = null;
+    if (p.indices != null && !visto.has(p.indices)) { visto.add(p.indices); ind = acessor(p.indices, 'indices'); }
+    P.push({ ind, n: j.accessors[p.attributes.POSITION].count });
+    for (const k of Object.keys(p.attributes).sort()) if (!visto.has(p.attributes[k])) { visto.add(p.attributes[k]); junta(acessor(p.attributes[k], k), prim); }
+  }
+  for (const a of j.animations ?? []) for (const c of a.channels) {
+    const s = a.samplers[c.sampler];
+    if (!visto.has(s.input)) { visto.add(s.input); junta(acessor(s.input, 'tempo'), -1); }
+    if (!visto.has(s.output)) { visto.add(s.output); junta(acessor(s.output, c.target.path), -1); }
+  }
+  (j.accessors ?? []).forEach((_, i) => { if (!visto.has(i)) junta(acessor(i, 'resto'), -1); }); // joints at rest, and what nobody uses
+  return { P, G };
+}
+const le = (D, A, p) => (A.tipo === 5126 ? (A.q ? Math.round(D.getFloat32(p, true) / A.q) : D.getInt32(p, true)) : A.tipo === 5121 ? D.getUint8(p) : A.tipo === 5120 ? D.getInt8(p) : A.tipo === 5123 ? D.getUint16(p, true) : A.tipo === 5122 ? D.getInt16(p, true) : D.getInt32(p, true));
+const poe = (D, A, p, x) => { if (A.tipo === 5126) { if (A.q) D.setFloat32(p, x * A.q, true); else D.setInt32(p, x, true); } else if (A.b === 1) D.setUint8(p, x & 255); else if (A.b === 2) D.setUint16(p, x & 65535, true); else D.setInt32(p, x, true); };
+
+// Each corner of the mesh is told from an earlier one of the first triangle that uses it
+function vizinhos(I, n) {
+  const V = new Int32Array(n).fill(-2);
+  if (I) for (let i = 0; i < I.length; i += 3) for (let k = 0; k < 3; k++) {
+    const v = I[i + k]; if (V[v] !== -2) continue;
+    const a = I[i + (k + 1) % 3], b = I[i + (k + 2) % 3]; let p = -1;
+    if (a < v) p = a; if (b < v && b > p) p = b;
+    V[v] = p;
+  }
+  for (let v = 0; v < n; v++) if (V[v] < 0) V[v] = v - 1; // alone: the one before it
+  return V;
+}
+// Triangles: most of them share an edge with a recent one, so only the third corner is told
+const FILA = 40;
+function triangulos(I) {
+  const cod = [], novo = [], F = []; let alto = 0;
+  const conta = (v) => { novo.push(alto - v); if (v >= alto) alto = v + 1; };
+  for (let i = 0; i < I.length; i += 3) {
+    const A = [I[i], I[i + 1], I[i + 2]]; let achou = -1;
+    for (let k = 0; k < Math.min(FILA, F.length) && achou < 0; k++) { const e = F[F.length - 1 - k]; for (let q = 0; q < 3; q++) if (e[0] === A[(q + 1) % 3] && e[1] === A[q]) { achou = k * 3 + q; break; } }
+    cod.push(achou + 1);
+    if (achou < 0) A.forEach(conta); else conta(A[(achou % 3 + 2) % 3]);
+    F.push([A[0], A[1]], [A[1], A[2]], [A[2], A[0]]);
+  }
+  return [cod, novo];
+}
+function destriangula(cod, novo, em) {
+  const I = new Int32Array(cod.length * 3), F = []; let alto = 0, z = em;
+  const conta = () => { const v = alto - novo[z++]; if (v >= alto) alto = v + 1; return v; };
+  for (let t = 0; t < cod.length; t++) {
+    const c = cod[t], A = [0, 0, 0];
+    if (!c) { A[0] = conta(); A[1] = conta(); A[2] = conta(); }
+    else { const q = (c - 1) % 3, e = F[F.length - 1 - (c - 1 - q) / 3]; A[(q + 1) % 3] = e[0]; A[q] = e[1]; A[(q + 2) % 3] = conta(); }
+    F.push([A[0], A[1]], [A[1], A[2]], [A[2], A[0]]);
+    I.set(A, t * 3);
+  }
+  return [I, z];
+}
+
+const camadas = (L) => { const n = L.reduce((s, r) => s + r.length, 0), C = [0, 1, 2, 3].map(() => new Uint8Array(n)); let o = 0, m = 0; for (const r of L) for (const x of r) { const z = (x << 1) ^ (x >> 31); for (let k = 0; k < 4; k++) if (C[k][o] = z >>> (8 * k)) m |= 1 << k; o++; } return { n, m, C: C.filter((_, k) => m >> k & 1) }; };
+
+// `mede(bytes)`: size after gzip, to choose between two ways of telling each group
+function aperta(glb, mede) { const n = new DataView(glb.buffer, glb.byteOffset, glb.byteLength).getUint32(12, true); return escreve(glb.subarray(20, 20 + n), glb.subarray(28 + n), mede); }
+// The cherry tree (public/kit/cerejeira.bin, src/render/kit.js parseTree) has a format of its own: described here like a model, it goes the same way
+function apertaArvore(b, mede) {
+  const D = new DataView(b.buffer, b.byteOffset, b.byteLength), [nv, ni, na] = [0, 4, 8].map((o) => D.getUint32(o, true)), A = [], V = []; let o = 0;
+  const parte = (n, type, componentType, bytes) => { V.push({ byteOffset: o }); A.push({ bufferView: V.length - 1, componentType, count: n, type }); o += bytes; return A.length - 1; };
+  parte(10, 'SCALAR', 5125, 40); const POSITION = parte(nv, 'VEC3', 5123, nv * 6); if (o % 4) o += 2;
+  const NORMAL = parte(nv, 'VEC4', 5120, nv * 4), COLOR_0 = parte(nv, 'VEC4', 5121, nv * 4), indices = parte(ni, 'SCALAR', 5125, ni * 4); parte(na * 8, 'SCALAR', 5126, na * 32);
+  if (o !== b.length) throw new Error('cerejeira.bin mudou de formato');
+  return escreve(new TextEncoder().encode(JSON.stringify({ accessors: A, bufferViews: V, meshes: [{ primitives: [{ attributes: { POSITION, NORMAL, COLOR_0 }, indices }] }] })), b, mede, 1);
+}
+function escreve(txt, bin, mede, cru = 0) {
+  const n = txt.length, j = JSON.parse(new TextDecoder().decode(txt)), D = new DataView(bin.buffer, bin.byteOffset, bin.byteLength), { P, G } = plano(j);
+  const cods = [], novos = [];
+  for (const p of P) { if (p.ind) { const I = new Int32Array(p.ind.n); for (let i = 0; i < I.length; i++) I[i] = le(D, p.ind, p.ind.em + i * p.ind.passo); const [c, v] = triangulos(I); p.I = I; cods.push(c); novos.push(v); } p.V = vizinhos(p.I, p.n); }
+  const partes = [], grupos = []; const manda = (nome, modo, C) => { grupos.push([nome, modo, C.m, C.n]); partes.push(...C.C); };
+  manda('cod', 0, camadas(cods)); manda('novo', 0, camadas(novos));
+  for (const [nome, L] of G) {
+    const cru = []; let peso = nome === 'WEIGHTS_0' && L.every((A) => A.tipo === 5121 || A.tipo === 5123);
+    const col = L.map((A) => Array.from({ length: A.c }, (_, e) => { const r = new Int32Array(A.n); for (let i = 0; i < A.n; i++) r[i] = le(D, A, A.em + i * A.passo + e * A.b); return r; }));
+    if (peso) for (const [z, A] of L.entries()) for (let i = 0; i < A.n; i++) { // 8 bits, and the four together are always 255
+      const w = col[z].map((r) => (A.b === 2 ? Math.round(r[i] / 257) : r[i])), s = 255 - w.reduce((a, b) => a + b, 0);
+      if (A.b === 1 && s) { peso = false; break; }
+      w[w.indexOf(Math.max(...w))] += s; w.forEach((x, e) => { col[z][e][i] = x; });
+    }
+    if (nome === 'WEIGHTS_0' && !peso && L.some((A) => A.b === 2)) throw new Error('pesos misturados');
+    for (const [z, A] of L.entries()) col[z].forEach((r, e) => { if (!(peso && !e)) cru.push([r, A]); });
+    const jeitos = [(r) => r.map((x, i) => (i ? x - r[i - 1] : x))];
+    if (L[0].prim >= 0) jeitos.push((r, A) => { const V = P[A.prim].V; return r.map((x, i) => (V[i] >= 0 ? x - r[V[i]] : x)); });
+    else jeitos.push((r) => r.map((x, i) => (i > 1 ? x - 2 * r[i - 1] + r[i - 2] : i ? x - r[0] : x)));
+    const C = jeitos.map((f) => camadas(cru.map(([r, A]) => f(r, A)))), t = C.map((c) => c.C.reduce((s, x) => s + mede(x), 0)), m = t[1] < t[0] ? 1 : 0;
+    manda(nome, m + (peso ? 2 : 0), C[m]);
+  }
+  const cab = new TextEncoder().encode(JSON.stringify({ n, bin: bin.length, g: grupos, cru })), out = new Uint8Array(4 + cab.length + n + partes.reduce((s, p) => s + p.length, 0));
+  new DataView(out.buffer).setUint32(0, cab.length, true); out.set(cab, 4); out.set(txt, 4 + cab.length); let o = 4 + cab.length + n; for (const p of partes) { out.set(p, o); o += p.length; }
+  return out;
+}
+
+function abre(buf) {
+  const U = new Uint8Array(buf), h = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(U.subarray(4, 4 + h))), txt = U.subarray(4 + h, 4 + h + H.n), j = JSON.parse(new TextDecoder().decode(txt));
+  const glb = new ArrayBuffer(28 + H.n + H.bin), D = new DataView(glb), base = 28 + H.n; let o = 4 + h + H.n;
+  [0x46546c67, 2, glb.byteLength, H.n, 0x4e4f534a].forEach((x, i) => D.setUint32(i * 4, x, true)); new Uint8Array(glb).set(txt, 20); D.setUint32(20 + H.n, H.bin, true); D.setUint32(24 + H.n, 0x004e4942, true);
+  const grupo = ([, , m, n]) => { const r = new Int32Array(n); for (let k = 0; k < 4; k++) if (m >> k & 1) { for (let i = 0; i < n; i++) r[i] |= U[o + i] << (8 * k); o += n; } for (let i = 0; i < n; i++) r[i] = (r[i] >>> 1) ^ -(r[i] & 1); return r; };
+  const { P, G } = plano(j), cod = grupo(H.g[0]), novo = grupo(H.g[1]); let c = 0, z = 0;
+  for (const p of P) {
+    if (p.ind) { const t = p.ind.n / 3, [I, fim] = destriangula(cod.subarray(c, c + t), novo, z); c += t; z = fim; p.I = I; for (let i = 0; i < I.length; i++) poe(D, p.ind, base + p.ind.em + i * p.ind.passo, I[i]); }
+    p.V = vizinhos(p.I, p.n);
+  }
+  for (const g of H.g.slice(2)) {
+    const modo = g[1], r = grupo(g), peso = modo & 2; let k = 0;
+    for (const A of G.get(g[0])) {
+      const V = modo & 1 && A.prim >= 0 ? P[A.prim].V : null, seg = modo & 1 && A.prim < 0, resto = peso ? new Int32Array(A.n).fill(255) : null, w = peso && A.b === 2 ? 257 : 1;
+      for (let e = peso ? 1 : 0; e < A.c; e++, k += A.n) for (let i = 0, p = base + A.em + e * A.b; i < A.n; i++, p += A.passo) {
+        if (V) { if (V[i] >= 0) r[k + i] += r[k + V[i]]; } else if (seg) { if (i > 1) r[k + i] += 2 * r[k + i - 1] - r[k + i - 2]; else if (i) r[k + i] += r[k]; } else if (i) r[k + i] += r[k + i - 1];
+        poe(D, A, p, r[k + i] * w); if (resto) resto[i] -= r[k + i];
+      }
+      if (resto) for (let i = 0, p = base + A.em; i < A.n; i++, p += A.passo) poe(D, A, p, resto[i] * w);
+    }
+  }
+  return H.cru ? glb.slice(base) : glb;
+}
+
+// A picture kept as three grey ones, one under the other (midia.mjs): a canvas with the channels back together
+async function juntaPlanos(bytes) {
+  const b = await createImageBitmap(new Blob([bytes], { type: 'image/webp' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), w = b.width, h = b.height / 3;
+  const tela = (H) => { const c = document.createElement('canvas'); c.width = w; c.height = H; return c; }, c1 = tela(b.height), g1 = c1.getContext('2d', { willReadFrequently: true });
+  g1.drawImage(b, 0, 0); b.close();
+  const d = new Uint32Array(g1.getImageData(0, 0, w, h * 3).data.buffer), c = tela(h), g = c.getContext('2d'), o = g.createImageData(w, h), q = new Uint32Array(o.data.buffer), z = w * h;
+  for (let i = 0; i < z; i++) q[i] = (d[i] & 255) | (d[i + z] & 255) << 8 | (d[i + 2 * z] & 255) << 16 | 0xff000000;
+  g.putImageData(o, 0, 0); return c;
+}
+
+const LUTA = 6175892, JA = ["kit/cerejeira.bin","kit/cor.webp","kit/folhas.webp","kit/relevo.webp","models/hero.glb"], LISTA = [["kit/cerejeira.bin","0fc969d1888a.bin","modelo",383229],["kit/cor.webp","75087399b4c5.webp","webp",392328],["kit/folhas.webp","4c11a33419e7.webp","webp",360398],["kit/relevo.webp","6f430bffa4ee.webp","webp",1129302],["models/hero.glb","ed34c387b06e.bin","modelo",1102616],["models/heroi_cor.webp","bff8fe5af15d.webp","webp",578710],["models/heroi_forma.jpg","17addcf67212.webp","planos",631890],["models/katana_cor.webp","efdd18827029.webp","webp",54024],["models/katana_forma.jpg","6780ffc8b661.webp","planos",92886],["models/archer.glb","75238a7e20be.bin","modelo",283432,1],["models/ashigaru.glb","a5a7249966a3.bin","modelo",329092,1],["models/shade.glb","21c113d53273.bin","modelo",273795,1],["vfx/formas.webp","110f3fcf74d1.webp","planos",234962,1],["vfx/manchas.webp","94203051de4f.webp","planos",62636,1],["vfx/tracos.webp","e9a7fc238a08.webp","planos",266592,1],["audio/gate.mp3","018998a7102a.mp3","mp3",11492,1],["audio/guard-up.mp3","c2b5ba302a6d.mp3","mp3",4178,1],["audio/step-1.mp3","09c628821471.mp3","mp3",3969,1],["audio/vozes/cena-apaga-1.mp3","2cff56047142.mp3","mp3",6480,1],["audio/vozes/cena-sino-1.mp3","a2f6960346cb.mp3","mp3",33048,1],["audio/vozes/narrador-noite1-1.mp3","63d3455777b6.mp3","mp3",20304,1],["audio/vozes/narrador-noite2-1.mp3","37f2dffa3524.mp3","mp3",19656,1],["audio/vozes/narrador-noite3-1.mp3","013c6390d2e8.mp3","mp3",34344,1],["models/oni.glb","831e38745617.bin","modelo",461114,1],["audio/arrow.mp3","84d7f3cc5901.mp3","mp3",5014,1],["audio/block.mp3","95f80f6960de.mp3","mp3",5641,1],["audio/boss.mp3","c2da0eebd2da.mp3","mp3",20270,1],["audio/bow.mp3","e75c03bd9f59.mp3","mp3",4596,1],["audio/broken.mp3","fdc0d135856a.mp3","mp3",8567,1],["audio/charge-ready.mp3","d96509dceb60.mp3","mp3",6268,1],["audio/chest.mp3","3eb4384302fd.mp3","mp3",8567,1],["audio/chiburi.mp3","243b7c2a4b18.mp3","mp3",5223,1],["audio/clear.mp3","268a8b74a7c0.mp3","mp3",18180,1],["audio/click.mp3","2f513a149187.mp3","mp3",2506,1],["audio/coin.mp3","9bed57f87467.mp3","mp3",3342,1],["audio/crit.mp3","15ae2e0ec41b.mp3","mp3",6895,1],["audio/danger.mp3","33725b6a8bc1.mp3","mp3",7313,1],["audio/dodge.mp3","afc741b212e1.mp3","mp3",3551,1],["audio/execute.mp3","a497d6be5e08.mp3","mp3",11492,1],["audio/finisher-start.mp3","50f0c29da404.mp3","mp3",9194,1],["audio/heal.mp3","af193037cc66.mp3","mp3",10030,1],["audio/heavy.mp3","5fc2d8a9c80e.mp3","mp3",6895,1],["audio/hit-1.mp3","f53033acef34.mp3","mp3",5223,1],["audio/hit-2.mp3","f7e9edc09440.mp3","mp3",5641,1],["audio/hurt.mp3","059ba30d71f7.mp3","mp3",5850,1],["audio/iai-dash.mp3","58c03e2b60c8.mp3","mp3",7313,1],["audio/kill.mp3","f327b789e420.mp3","mp3",9194,1],["audio/levelup.mp3","8aa964a9c47b.mp3","mp3",14627,1],["audio/limb-drop.mp3","e95af94695e8.mp3","mp3",4178,1],["audio/limb-metal.mp3","a1ae17967a45.mp3","mp3",6268,1],["audio/parry.mp3","6a9c46a38543.mp3","mp3",10030,1],["audio/perfect-dodge.mp3","ddecc3b9c81c.mp3","mp3",5641,1],["audio/riposte.mp3","2c1bba096e2d.mp3","mp3",6059,1],["audio/sever.mp3","3ad70ccf803f.mp3","mp3",7731,1],["audio/shadow-slash.mp3","529111449741.mp3","mp3",6895,1],["audio/slash-1.mp3","520ad3a06b48.mp3","mp3",5014,1],["audio/slash-2.mp3","6d2d8735e690.mp3","mp3",2924,1],["audio/slash-3.mp3","764fdba93317.mp3","mp3",6059,1],["audio/special.mp3","a847a25037f6.mp3","mp3",12328,1],["audio/step-2.mp3","91b163a52cbd.mp3","mp3",4387,1],["audio/tsuki.mp3","307f791acb71.mp3","mp3",5432,1],["audio/vault-leap.mp3","3874c144f25f.mp3","mp3",5223,1],["audio/windup.mp3","cc51299d7a09.mp3","mp3",2506,1],["audio/vozes/cena-estaca-1.mp3","7c26104ba577.mp3","mp3",5832,1],["audio/vozes/cena-flauta-1.mp3","c114da673cc1.mp3","mp3",35424,1],["audio/vozes/cena-foge-1.mp3","a2a057edf098.mp3","mp3",13176,1],["audio/vozes/cena-lanca-1.mp3","57ba86eda58c.mp3","mp3",14472,1],["audio/vozes/cena-passo-1.mp3","17b7d85af4d2.mp3","mp3",8424,1],["audio/vozes/cena-quebra-1.mp3","c480480c664c.mp3","mp3",7560,1],["audio/vozes/cena-queda-1.mp3","3ad32bb92598.mp3","mp3",16632,1],["audio/vozes/cena-rasga-1.mp3","2e70dbbd3299.mp3","mp3",11016,1],["audio/vozes/cena-rugido-1.mp3","074ea07076b2.mp3","mp3",24624,1],["audio/vozes/cena-some-1.mp3","27faee5058ea.mp3","mp3",11880,1],["audio/vozes/cena-tremor-1.mp3","f56c30f149ac.mp3","mp3",25272,1],["audio/vozes/heroi-ataque-1.mp3","639531bfb1b7.mp3","mp3",2808,1],["audio/vozes/heroi-ataque-2.mp3","33ca4a0633d2.mp3","mp3",3456,1],["audio/vozes/heroi-ataque-3.mp3","214531640273.mp3","mp3",3240,1],["audio/vozes/heroi-ataque-4.mp3","fd2b4dbde406.mp3","mp3",2376,1],["audio/vozes/heroi-ataque-5.mp3","647179257876.mp3","mp3",2160,1],["audio/vozes/heroi-dor-1.mp3","f0074f86a61e.mp3","mp3",2376,1],["audio/vozes/heroi-dor-2.mp3","f64415e823f5.mp3","mp3",3672,1],["audio/vozes/heroi-dor-3.mp3","080196247b2a.mp3","mp3",2376,1],["audio/vozes/heroi-dor-4.mp3","806abb289568.mp3","mp3",2592,1],["audio/vozes/heroi-forte-1.mp3","a62dba2f5698.mp3","mp3",7344,1],["audio/vozes/heroi-forte-2.mp3","b066b968bfa9.mp3","mp3",9720,1],["audio/vozes/heroi-forte-3.mp3","ffa44fffad1e.mp3","mp3",8424,1],["audio/vozes/heroi-forte-4.mp3","ce2099e0053a.mp3","mp3",7776,1],["audio/vozes/heroi-ki-1.mp3","28afcb66fc64.mp3","mp3",14904,1],["audio/vozes/heroi-morte-1.mp3","697ccdd6bef0.mp3","mp3",23544,1],["audio/vozes/narrador-alvor-1.mp3","992911acedd2.mp3","mp3",20304,1],["audio/vozes/narrador-captain-1.mp3","c03e66bd7e57.mp3","mp3",9936,1],["audio/vozes/narrador-fim-1.mp3","593f1b57d7e4.mp3","mp3",16632,1],["audio/vozes/narrador-luta-1.mp3","ecbd01ff22c7.mp3","mp3",12528,1],["audio/vozes/narrador-mestre-1.mp3","a9571f5b618c.mp3","mp3",13176,1],["audio/vozes/narrador-noite4-1.mp3","c1fdd46d85c3.mp3","mp3",15768,1],["audio/vozes/narrador-noite5-1.mp3","dd7720d618d4.mp3","mp3",16848,1],["audio/vozes/narrador-oni-1.mp3","1fb1bdc2ede9.mp3","mp3",9288,1],["audio/vozes/narrador-roubo-1.mp3","5fe26894c557.mp3","mp3",16632,1],["audio/vozes/narrador-roubo2-1.mp3","41b14b954e1e.mp3","mp3",21600,1],["audio/vozes/narrador-sumiu-1.mp3","02dc6d57eb5f.mp3","mp3",14688,1],["audio/vozes/narrador-volta-1.mp3","e3b36f44cbfd.mp3","mp3",14040,1],["audio/vozes/narrador-wanderer-1.mp3","90df3bf8f6d9.mp3","mp3",9720,1],["models/wanderer.glb","51b3436ca0c3.bin","modelo",433380,1],["models/captain.glb","7a59f3614211.bin","modelo",432606,1],["models/ronin.glb","a70e33b8daee.bin","modelo",280242,1],["cards/clone.webp","e7c28bf74f33.webp","webp",22066,1],["cards/crescent.webp","07d5d5ae62f8.webp","webp",25096,1],["cards/dragon.webp","ff128a54fe2a.webp","webp",20958,1],["cards/fire.webp","946a8bcccd0c.webp","webp",22368,1],["cards/fox.webp","27e671669154.webp","webp",20094,1],["cards/frost.webp","f4a9c6774f77.webp","webp",26088,1],["cards/moon.webp","538a9670cdf5.webp","webp",23974,1],["cards/oni.webp","ebd85d797ae5.webp","webp",24442,1],["cards/sakura.webp","f0f3762b9001.webp","webp",31860,1],["cards/thunder.webp","381025dad442.webp","webp",22152,1],["cards/wind.webp","4cf1478b7cd3.webp","webp",28654,1],["audio/vozes/arqueiro-ataque-1.mp3","f68410b5a3c4.mp3","mp3",5400,1],["audio/vozes/arqueiro-ataque-2.mp3","1a22fe09f335.mp3","mp3",4536,1],["audio/vozes/arqueiro-dor-1.mp3","c8480152e3e8.mp3","mp3",3240,1],["audio/vozes/arqueiro-dor-2.mp3","32ac08513dc2.mp3","mp3",3240,1],["audio/vozes/arqueiro-dor-3.mp3","9034d027782e.mp3","mp3",3672,1],["audio/vozes/arqueiro-dor-4.mp3","f55b5c0fb041.mp3","mp3",3456,1],["audio/vozes/arqueiro-mira-1.mp3","3a4da81a1269.mp3","mp3",8640,1],["audio/vozes/arqueiro-mira-2.mp3","58cba6ea3569.mp3","mp3",6264,1],["audio/vozes/arqueiro-morte-1.mp3","e8c944e372bf.mp3","mp3",5616,1],["audio/vozes/arqueiro-morte-2.mp3","b0bc36981bde.mp3","mp3",6480,1],["audio/vozes/ashigaru-ataque-1.mp3","f2d71e1be3e2.mp3","mp3",2808,1],["audio/vozes/ashigaru-ataque-2.mp3","df5789e969d5.mp3","mp3",2376,1],["audio/vozes/ashigaru-ataque-3.mp3","4ea448fb42fc.mp3","mp3",3456,1],["audio/vozes/ashigaru-ataque-4.mp3","69984638ff50.mp3","mp3",4104,1],["audio/vozes/ashigaru-ataque-5.mp3","990fa2d315e9.mp3","mp3",3672,1],["audio/vozes/ashigaru-carga-1.mp3","3853a608ae82.mp3","mp3",11232,1],["audio/vozes/ashigaru-carga-2.mp3","3758359b6bd5.mp3","mp3",10800,1],["audio/vozes/ashigaru-dor-1.mp3","e01ba063f13c.mp3","mp3",3240,1],["audio/vozes/ashigaru-dor-2.mp3","722b43543ce5.mp3","mp3",3672,1],["audio/vozes/ashigaru-dor-3.mp3","b24733a19b46.mp3","mp3",3456,1],["audio/vozes/ashigaru-dor-4.mp3","acee6e0c008d.mp3","mp3",4752,1],["audio/vozes/ashigaru-morte-1.mp3","f76d582f2cb9.mp3","mp3",10368,1],["audio/vozes/ashigaru-morte-2.mp3","45d3aebf5502.mp3","mp3",5400,1],["audio/vozes/errante-ataque-1.mp3","e07d928a90cc.mp3","mp3",4752,1],["audio/vozes/errante-ataque-2.mp3","f4da3090a2ec.mp3","mp3",3024,1],["audio/vozes/errante-ataque-3.mp3","bf7e46011b60.mp3","mp3",3456,1],["audio/vozes/errante-ataque-4.mp3","403aa46b39fb.mp3","mp3",3888,1],["audio/vozes/errante-ataque-5.mp3","8c903fcacc1a.mp3","mp3",3240,1],["audio/vozes/errante-dor-1.mp3","cb66b7318828.mp3","mp3",4536,1],["audio/vozes/errante-dor-2.mp3","cfde3c74cfe2.mp3","mp3",3024,1],["audio/vozes/errante-dor-3.mp3","ddfdfb37dbfc.mp3","mp3",3456,1],["audio/vozes/errante-dor-4.mp3","3c3b1c1d455e.mp3","mp3",3240,1],["audio/vozes/errante-grito-1.mp3","36825631111c.mp3","mp3",9288,1],["audio/vozes/errante-morte-1.mp3","03a51d24df99.mp3","mp3",14256,1],["audio/vozes/sombra-ataque-1.mp3","273862864339.mp3","mp3",6696,1],["audio/vozes/sombra-ataque-2.mp3","c017cc0894b7.mp3","mp3",8856,1],["audio/vozes/sombra-dor-1.mp3","8224d7f4e7c0.mp3","mp3",6480,1],["audio/vozes/sombra-dor-2.mp3","205905c418d1.mp3","mp3",7128,1],["audio/vozes/sombra-morte-1.mp3","e3bcb691b3fe.mp3","mp3",14256,1],["audio/vozes/sombra-surge-1.mp3","0fcbfc937a0f.mp3","mp3",16200,1],["audio/vozes/capitao-ataque-1.mp3","1208630abe30.mp3","mp3",3888,1],["audio/vozes/capitao-ataque-2.mp3","2ec1bb395efa.mp3","mp3",4320,1],["audio/vozes/capitao-ataque-3.mp3","228a37c401ac.mp3","mp3",3672,1],["audio/vozes/capitao-ataque-4.mp3","d46081d8a18a.mp3","mp3",3888,1],["audio/vozes/capitao-ataque-5.mp3","65742ab38208.mp3","mp3",3672,1],["audio/vozes/capitao-ataque-6.mp3","3581e77ee983.mp3","mp3",4968,1],["audio/vozes/capitao-dor-1.mp3","3846fb658bb0.mp3","mp3",4752,1],["audio/vozes/capitao-dor-2.mp3","d1c9d549abc2.mp3","mp3",5832,1],["audio/vozes/capitao-dor-3.mp3","1cf2ae9b93db.mp3","mp3",5400,1],["audio/vozes/capitao-dor-4.mp3","7bf12b59c0a8.mp3","mp3",4536,1],["audio/vozes/capitao-morte-1.mp3","ca48feadbb10.mp3","mp3",23112,1],["audio/vozes/capitao-ordem-1.mp3","7bd7e929c6c9.mp3","mp3",15336,1],["audio/vozes/capitao-ordem-2.mp3","d0f6435d4d0e.mp3","mp3",15768,1],["audio/vozes/capitao-ordem-3.mp3","8590d100898e.mp3","mp3",13824,1],["audio/vozes/oni-ataque-1.mp3","e8b899e3f88d.mp3","mp3",9288,1],["audio/vozes/oni-ataque-2.mp3","7a37faa09343.mp3","mp3",9720,1],["audio/vozes/oni-ataque-3.mp3","3c0641ecb286.mp3","mp3",9504,1],["audio/vozes/oni-dor-1.mp3","436e3087e6e1.mp3","mp3",8424,1],["audio/vozes/oni-dor-2.mp3","ea5fc96c1366.mp3","mp3",7344,1],["audio/vozes/oni-morte-1.mp3","883b6691d750.mp3","mp3",45792,1],["audio/vozes/oni-rugido-1.mp3","a6e301ea8315.mp3","mp3",35856,1],["audio/vozes/ronin-ataque-1.mp3","4daf842f3842.mp3","mp3",4320,1],["audio/vozes/ronin-ataque-2.mp3","0ebda44efe4c.mp3","mp3",3240,1],["audio/vozes/ronin-ataque-3.mp3","de4dcb165e9c.mp3","mp3",2376,1],["audio/vozes/ronin-ataque-4.mp3","b001b8552d69.mp3","mp3",2160,1],["audio/vozes/ronin-ataque-5.mp3","1d1a6bb167a1.mp3","mp3",3240,1],["audio/vozes/ronin-dor-1.mp3","2fa4c99042d3.mp3","mp3",4968,1],["audio/vozes/ronin-dor-2.mp3","231c73e6e6b9.mp3","mp3",4968,1],["audio/vozes/ronin-dor-3.mp3","95420e1a5dbc.mp3","mp3",4752,1],["audio/vozes/ronin-dor-4.mp3","ad80f7ebc4a8.mp3","mp3",4968,1],["audio/vozes/ronin-morte-1.mp3","38b1c83e0f4e.mp3","mp3",14256,1],["audio/vozes/ronin-riso-1.mp3","7341a6f7095a.mp3","mp3",9504,1],["audio/vozes/ronin-riso-2.mp3","65aeaefd0235.mp3","mp3",6696,1],["audio/vozes/ronin-riso-3.mp3","10879165d158.mp3","mp3",10368,1],["models/armas/chokuto.glb","7ad960296109.bin","modelo",49186,1],["models/armas/chokuto_cor.webp","257919ac5f76.webp","webp",79214,1],["models/armas/chokuto_forma.jpg","e62998eb67fe.webp","planos",68144,1],["models/armas/kanabo.glb","77b3652418e8.bin","modelo",42467,1],["models/armas/kanabo_cor.webp","2c4c8501790f.webp","webp",78736,1],["models/armas/kanabo_forma.jpg","0e5bbf3d810b.webp","planos",69988,1],["models/armas/nagamaki.glb","491fdf4fe2e2.bin","modelo",34798,1],["models/armas/nagamaki_cor.webp","5bceb6eb847f.webp","webp",46332,1],["models/armas/nagamaki_forma.jpg","ffbded31ec65.webp","planos",62404,1],["models/armas/nodachi.glb","2cdbca106ae6.bin","modelo",61018,1],["models/armas/nodachi_cor.webp","c4b08704ea72.webp","webp",77270,1],["models/armas/nodachi_forma.jpg","682f74ff7e8e.webp","planos",82222,1],["models/armas/osso.glb","005f94a59b63.bin","modelo",45703,1],["models/armas/osso_cor.webp","0cea823fa641.webp","webp",40464,1],["models/armas/osso_forma.jpg","2f93b814005a.webp","planos",70544,1],["models/armas/shichishito.glb","343df47b3a24.bin","modelo",55350,1],["models/armas/shichishito_cor.webp","12d91f3bf0e3.webp","webp",85008,1],["models/armas/shichishito_forma.jpg","ba4b99b436b5.webp","planos",94388,1],["models/trajes/kitsune.glb","1c5ca939b8e4.bin","modelo",728353,1],["models/trajes/kitsune_cor.webp","a486c9eb89f4.webp","webp",509328,1],["models/trajes/kitsune_forma.jpg","5b9313c54693.webp","planos",150896,1],["models/trajes/oni.glb","c65e03e5c8b1.bin","modelo",728535,1],["models/trajes/oni_cor.webp","52a19d7e8297.webp","webp",625144,1],["models/trajes/oni_forma.jpg","a1d8fd6c0c3f.webp","planos",207220,1],["models/trajes/shinobi.glb","8789aebcccb9.bin","modelo",511263,1],["models/trajes/shinobi_cor.webp","0ceb66216c0c.webp","webp",346416,1],["models/trajes/shinobi_forma.jpg","d2b39e1acf69.webp","planos",110552,1],["models/trajes/tengu.glb","0acb70fd0639.bin","modelo",816850,1],["models/trajes/tengu_cor.webp","7534c5bc905c.webp","webp",566114,1],["models/trajes/tengu_forma.jpg","779ddce250be.webp","planos",197554,1],["models/trajes/yoroi.glb","98c5b92e6104.bin","modelo",560037,1],["models/trajes/yoroi_cor.webp","6058b0f5a303.webp","webp",557156,1],["models/trajes/yoroi_forma.jpg","35ec790e493b.webp","planos",142332,1]];
+// What runs in the page of the site before the game, on phones only (npm run site): the same game asks for lighter files.
+// They live in leve/, under names made of their content. Whatever is not in the list is the same file for everybody.
+// LISTA: [name in public/, file in leve/, kind, bytes, 1 = the title does without it]; JA: what the title needs, asked for while the code of the game is still
+// coming; LUTA: bytes of the light files until the first fight. `abre` comes from modelo.js, `juntaPlanos` from planos.js.
+if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
+  const L = new Map(LISTA.map(([n, f, k, t, d]) => [n, { u: 'leve/' + f, k, t, d }])), nome = (u) => u.replace(/^(\.?\/)+/, '').replace(/[?#].*$/, ''), acha = (u) => L.get(nome(u));
+  const gunzip = (b) => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  let veio = 0;
+  const baixa = async (f) => {
+    const r = await fetch(f.u); if (!r.ok) throw new Error(`${f.u}: ${r.status}`);
+    const b = new Uint8Array(f.t), rd = r.body.getReader(); let k = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; b.set(value, k); k += value.length; veio += value.length; }
+    if (k !== f.t) throw new Error(`${f.u}: ${k} of ${f.t} bytes`);
+    return b;
+  };
+  // kept only until somebody uses it: after that the browser has its own copy
+  const pede = (f) => baixa(f).catch(() => baixa(f));
+  for (const n of JA) { const f = L.get(n); f.vem = pede(f); }
+  const titulo = Promise.allSettled(JA.map((n) => L.get(n).vem)); // the others do not take the line from these
+  const bytes = async (f) => { const v = f.vem; f.vem = null; if (v) return v; if (f.d) await titulo; return pede(f); };
+  globalThis.__arquivos = {
+    tem: () => true,
+    chega: () => Promise.resolve(),
+    parte: () => Math.min(1, veio / LUTA),
+    url: (u) => acha(u)?.u ?? u,
+    async resposta(u) {
+      const f = acha(u); if (!f) return fetch(u);
+      const b = await bytes(f), out = f.k === 'modelo' ? abre(await gunzip(b)) : b;
+      return new Response(out, { headers: { 'content-length': out.byteLength } });
+    },
+    planos: (u) => { const f = acha(u); return f?.k === 'planos' ? bytes(f).then(juntaPlanos) : null; },
+  };
+}
+
+})();</script>
+
+  <!-- The very first visit has no menu (src/main.js, "estreia"). Decided before anything is painted, so that no menu flashes by. -->
+  <script>
+    try {
+      const le = (k) => JSON.parse(localStorage.getItem(k) || '{}'), d = le('sumikage.saga'), t = d.torre || {};
+      if (!(le('sumikage.cenas').noite || localStorage.getItem('sumikage.records') || d.runs || d.total || d.melhor || d.ponto || t.runs || t.melhor || t.ponto)) document.documentElement.classList.add('estreia');
+    } catch { /* storage unavailable: the menu, as always */ }
+  </script>
+  <canvas id="view"></canvas>
+  <!-- shared ink filters / gradients for the secret-art card illustrations (src/artIllus.js) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <filter id="inkRough" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+      <filter id="inkWash" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" /></filter>
+      <filter id="inkGlow" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="2" result="b" />
+        <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+      </filter>
+      <linearGradient id="gFire" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#ffd27a" /><stop offset=".45" stop-color="#ff6a1f" /><stop offset="1" stop-color="#8e1912" stop-opacity=".85" />
+      </linearGradient>
+      <linearGradient id="gBlue" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#e6f6ff" /><stop offset=".45" stop-color="#6fb4ff" /><stop offset="1" stop-color="#1b2a4c" stop-opacity=".5" />
+      </linearGradient>
+      <radialGradient id="gMoon" cx=".42" cy=".4" r=".65">
+        <stop offset="0" stop-color="#fff6d6" /><stop offset=".7" stop-color="#f2d58a" /><stop offset="1" stop-color="#c9a13a" />
+      </radialGradient>
+    </defs>
+  </svg>
+
+  <div id="hud" class="hidden">
+    <div id="bordas"></div><div id="golpeTela"></div>
+    <div id="bars">
+      <div class="lvl" id="lvlBox"><i class="disco"></i><i class="anel"></i><i id="xpFill"></i><span id="lvl">1</span><small>level</small></div>
+      <div class="barcol">
+        <div class="bar hp"><div class="tinta"><b id="hpGhost"></b><i id="hpFill"></i><u class="brilho" id="hpBrilho"></u></div><span id="hpText">100/100</span></div>
+        <div class="bar st"><div class="tinta"><i id="stFill"></i></div><em class="blab">体 <small>stamina</small></em><div id="stCost"></div></div>
+        <div class="bar ki"><div class="tinta"><i id="kiFill"></i><u class="brilho"></u></div><em class="blab">気 <small>ki</small></em><div id="kiKey"><kbd>Q</kbd><span class="nomeArte">Ki Art</span></div></div>
+        <div id="artBadges"></div>
+      </div>
+    </div>
+    <div id="floorInfo"><div id="mon"><i></i><span id="monVal">0</span></div><span id="floorKanji">第一景</span><small id="floorName">Stage 1</small></div>
+    <div id="mapa"><i class="papel"></i><canvas id="minimap" width="400" height="400"></canvas><i class="anel"></i><b>北</b></div>
+    <div id="objective"><div class="row"><span id="objArrow"></span><b id="objText"></b></div><div class="row2"><small id="objSub"></small><i id="objDist"></i></div><div id="objProva"></div></div>
+    <div id="combo" class="hidden"><i class="traco"></i><span id="comboN">0</span><small>hits</small><em id="comboRank"></em><i id="comboTempo"></i></div>
+    <div id="weapon"><i class="lamina"></i><span id="weaponName">Iron Katana</span></div>
+    <div id="banner" class="hidden"><div id="bannerK"></div><div id="bannerT"></div></div>
+    <div id="toast"></div>
+    <div id="pe">
+      <div id="hint"></div>
+      <div id="combatState" class="hidden"><span id="combatKanji"></span><small id="combatLabel"></small></div>
+      <div id="prompt" class="hidden"></div>
+      <div id="boss" class="hidden"><div id="bossName">Iron Oni</div><div class="bar boss"><div class="tinta"><b id="bossGhost"></b><i id="bossFill"></i></div><u></u></div><div class="bar posture"><div class="tinta"><i id="bossPost"></i></div></div></div>
+    </div>
+    <div id="targetMark"></div>
+    <div id="hurtDir"><i></i></div>
+  </div>
+  <div id="threats"></div>
+  <div id="numbers"></div>
+  <div id="stamp"></div>
+  <div id="letterboxTop" class="letterbox top"></div>
+  <div id="letterboxBot" class="letterbox bot"><div id="finisherTag"><span id="finisherK"></span><small id="finisherT"></small></div></div>
+  <div id="cenaFala" class="cena" aria-live="polite"><span id="cenaFalaT"></span></div>
+  <div id="cenaNome" class="cena"><i class="traco"></i><b id="cenaNomeK"></b><strong id="cenaNomeT"></strong></div>
+  <div id="cenaPular" class="cena"><kbd>Space</kbd> skip</div>
+  <div id="cenaSom" class="cena"><kbd>Click</kbd> for sound</div>
+
+  <div id="screen-title" class="screen">
+    <svg width="0" height="0" aria-hidden="true"><defs>
+      <filter id="aspero" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".02 .16" numOctaves="3" seed="11" result="s"/><feColorMatrix in="s" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 5.6" result="k"/><feComposite in="d" in2="k" operator="in" result="dry"/><feComponentTransfer in="d" result="base"><feFuncA type="linear" slope=".93"/></feComponentTransfer><feMerge><feMergeNode in="base"/><feMergeNode in="dry"/></feMerge></filter>
+      <filter id="pincelA" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".018 .11" numOctaves="4" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".006 .3" numOctaves="2" seed="3" result="s"/><feColorMatrix in="s" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -11 7.2" result="k"/><feComposite in="d" in2="k" operator="in"/></filter>
+      <filter id="pincelB" x="-15%" y="-40%" width="130%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".02 .12" numOctaves="3" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter>
+      <filter id="rasgo" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="21" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter>
+    </defs></svg>
+    <div class="capa">
+      <h1>墨影</h1>
+      <h2>SUMIKAGE</h2>
+      <p class="sub" id="capaSub">From the village gate to the Oni's temple</p>
+      <p id="carga"><b>Loading</b><i></i></p>
+      <nav aria-label="Main menu">
+        <button id="btnStart" type="button" class="on" disabled><svg class="pincel" viewBox="0 0 430 112" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#pincelA)"><path d="M14 58C22 26 60 20 128 19c98-3 196-6 268 6 22 4 24 18 8 26 14 6 10 20-8 25-58 16-190 18-292 17C50 92 10 88 14 58Z"/></g><path filter="url(#pincelB)" d="M36 50c40-20 160-20 236-14 24 4 26 36 2 42-70 8-190 8-230 0-18-6-20-20-8-28Z"/></svg><b>Loading…</b></button>
+        <button id="btnNova" type="button" hidden><svg class="pincel" viewBox="0 0 430 112" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#pincelA)"><path d="M14 58C22 26 60 20 128 19c98-3 196-6 268 6 22 4 24 18 8 26 14 6 10 20-8 25-58 16-190 18-292 17C50 92 10 88 14 58Z"/></g><path filter="url(#pincelB)" d="M36 50c40-20 160-20 236-14 24 4 26 36 2 42-70 8-190 8-230 0-18-6-20-20-8-28Z"/></svg><b>New story</b></button>
+        <button id="btnTorre" type="button"><svg class="pincel" viewBox="0 0 430 112" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#pincelA)"><path d="M14 58C22 26 60 20 128 19c98-3 196-6 268 6 22 4 24 18 8 26 14 6 10 20-8 25-58 16-190 18-292 17C50 92 10 88 14 58Z"/></g><path filter="url(#pincelB)" d="M36 50c40-20 160-20 236-14 24 4 26 36 2 42-70 8-190 8-230 0-18-6-20-20-8-28Z"/></svg><b>Shadow Tower</b></button>
+        <i class="quebra"></i>
+        <button id="btnCasa" type="button" data-folha="folhaCasa"><svg class="pincel" viewBox="0 0 430 112" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#pincelA)"><path d="M14 58C22 26 60 20 128 19c98-3 196-6 268 6 22 4 24 18 8 26 14 6 10 20-8 25-58 16-190 18-292 17C50 92 10 88 14 58Z"/></g><path filter="url(#pincelB)" d="M36 50c40-20 160-20 236-14 24 4 26 36 2 42-70 8-190 8-230 0-18-6-20-20-8-28Z"/></svg><b>Dojo</b></button>
+        <button type="button" data-folha="folhaControles"><svg class="pincel" viewBox="0 0 430 112" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#pincelA)"><path d="M14 58C22 26 60 20 128 19c98-3 196-6 268 6 22 4 24 18 8 26 14 6 10 20-8 25-58 16-190 18-292 17C50 92 10 88 14 58Z"/></g><path filter="url(#pincelB)" d="M36 50c40-20 160-20 236-14 24 4 26 36 2 42-70 8-190 8-230 0-18-6-20-20-8-28Z"/></svg><b>Controls</b></button>
+        <button type="button" data-folha="folhaOpcoes"><svg class="pincel" viewBox="0 0 430 112" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#pincelA)"><path d="M14 58C22 26 60 20 128 19c98-3 196-6 268 6 22 4 24 18 8 26 14 6 10 20-8 25-58 16-190 18-292 17C50 92 10 88 14 58Z"/></g><path filter="url(#pincelB)" d="M36 50c40-20 160-20 236-14 24 4 26 36 2 42-70 8-190 8-230 0-18-6-20-20-8-28Z"/></svg><b>Options</b></button>
+      </nav>
+      <section id="folhaCasa" class="folha" aria-label="Dojo" inert>
+        <header>
+          <i class="selo" id="casaSelo">無</i>
+          <div><b id="casaRank">Nameless</b><span class="fio"><i id="casaFio"></i></span><small id="casaProx"></small></div>
+          <strong><i class="h">誉</i><b id="casaHonra">0</b><small>honor</small></strong>
+        </header>
+        <div id="casaAbas"></div>
+        <div id="casaCorpo"></div>
+        <footer><p id="casaDescr"></p><button type="button" id="casaAcao"></button><button type="button" class="voltar"><kbd>Esc</kbd> Back</button></footer>
+      </section>
+      <section id="folhaControles" class="folha" aria-label="Controls" inert>
+        <h3>Controls</h3>
+        <dl>
+          <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd>
+          <dt><kbd>Mouse</kbd></dt><dd>Turn the camera (click to lock)</dd>
+          <dt><kbd>Wheel</kbd> <kbd>Z</kbd><kbd>C</kbd></dt><dd>Zoom and turn the camera</dd>
+          <dt><kbd>Click</kbd> <kbd>J</kbd></dt><dd>Attack. Hold for a heavy blow</dd>
+          <dt><kbd>Right click</kbd> <kbd>K</kbd></dt><dd>Block or parry. Click while blocking to break guard</dd>
+          <dt><kbd>Space</kbd></dt><dd>Dodge. Time it well to unleash a shadow cut</dd>
+          <dt><kbd>Tab</kbd> <kbd>Middle click</kbd></dt><dd>Switch target</dd>
+          <dt><kbd>Q</kbd></dt><dd>Ki Art of the weapon in your hand: <span class="nomeArte">Ki Art</span></dd>
+          <dt><kbd>E</kbd></dt><dd>Execute an enemy whose posture is broken</dd>
+          <dt><kbd>R</kbd></dt><dd>Sheathe or draw the weapon</dd>
+          <dt><kbd>F</kbd></dt><dd>Interact</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Release the mouse and pause</dd>
+        </dl>
+        <button type="button" class="voltar"><kbd>Esc</kbd> Back</button>
+      </section>
+      <section id="folhaOpcoes" class="folha" aria-label="Options" inert>
+        <h3>Options</h3>
+        <div class="ajustes">
+          <label>Volume <input type="range" id="menVol" min="0" max="1" step="0.05" value="0.7" /></label>
+          <label>Voices <input type="range" id="menVoz" min="0" max="1" step="0.05" value="0.8" /></label>
+          <label>Screen shake <input type="checkbox" id="menShake" checked /></label>
+          <label>Flashes <input type="checkbox" id="menFlash" checked /></label>
+          <label>Dismemberment <input type="checkbox" id="menDismember" checked /></label>
+          <label>On-screen tips <input type="checkbox" id="menHints" checked /></label>
+          <label>Always play full scenes <input type="checkbox" id="menCenas" /></label>
+        </div>
+        <button type="button" class="voltar"><kbd>Esc</kbd> Back</button>
+      </section>
+    </div>
+    <div id="casaCorte" aria-hidden="true"></div>
+    <p id="records" class="records"></p>
+    <p class="teclas" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> choose <kbd>Enter</kbd> confirm</p>
+  </div>
+
+  <div id="screen-pause" class="screen hidden">
+    <div class="panel">
+      <h3>Paused</h3>
+      <div id="statsList" class="stats"></div>
+      <div class="opts">
+        <label><input type="checkbox" id="optShake" checked /> Screen shake</label>
+        <label><input type="checkbox" id="optFlash" checked /> Flashes</label>
+        <label><input type="checkbox" id="optDismember" checked /> Dismemberment</label>
+        <label><input type="checkbox" id="optHints" checked /> On-screen tips</label>
+        <label><input type="checkbox" id="optCenas" /> Always play full scenes</label>
+        <label><input type="range" id="optVol" min="0" max="1" step="0.05" value="0.7" /> Volume</label>
+        <label><input type="range" id="optVoz" min="0" max="1" step="0.05" value="0.8" /> Voices</label>
+      </div>
+      <button id="btnResume" class="btn primary">Resume</button>
+      <div class="botoes"><button id="btnRestart" class="btn">New journey</button><button id="btnMenuPausa" class="btn">Main menu</button></div>
+    </div>
+  </div>
+
+  <div id="screen-choice" class="screen hidden">
+    <div class="choicebox">
+      <h3 id="choiceTitle">Level up</h3>
+      <p id="choiceSub">Choose a blessing</p>
+      <div id="cards" class="cards"></div>
+      <button id="choiceMore" type="button" hidden></button>
+    </div>
+  </div>
+
+  <div id="screen-dead" class="screen hidden">
+    <div class="panel end">
+      <h1 class="red">散</h1>
+      <h3>You fell into the ink</h3>
+      <div id="deadStats" class="stats"></div>
+      <div id="deadHonra" class="ganhos"></div>
+      <button id="btnRetry" class="btn primary">Try again</button>
+      <div class="botoes"><button id="btnNovaMorte" class="btn">New journey</button><button id="btnDojoMorte" class="btn">Dojo</button></div>
+    </div>
+  </div>
+
+  <div id="screen-win" class="screen hidden">
+    <div class="panel end">
+      <h1 class="gold">勝</h1>
+      <h3>The Iron Oni has fallen</h3>
+      <div id="winStats" class="stats"></div>
+      <div id="winHonra" class="ganhos"></div>
+      <button id="btnAgain" class="btn primary">New journey</button>
+      <div class="botoes"><button id="btnMenuFim" class="btn">Dojo</button></div>
+    </div>
+  </div>
+
+  <div id="fade"></div>
+</body>
+</html>
