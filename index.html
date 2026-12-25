@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Sumikage 墨影</title>
-  <script type="module" crossorigin src="./assets/main-BPReMbiy.js"></script>
+  <script type="module" crossorigin src="./assets/main-D2s9oeCC.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rede-BNLGElb1.js">
-  <link rel="stylesheet" crossorigin href="./assets/main-diJ79V5t.css">
+  <link rel="stylesheet" crossorigin href="./assets/main-Zs3KeVdJ.css">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Sumikage 墨影">
   <meta property="og:description" content="A samurai hack and slash painted in ink. Plays in the browser, on computers and phones.">
@@ -292,6 +292,7 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
       <div id="prompt" class="hidden"></div>
       <div id="boss" class="hidden"><div id="bossName">Iron Oni</div><div class="bar boss"><div class="tinta"><b id="bossGhost"></b><i id="bossFill"></i></div><u></u></div><div class="bar posture"><div class="tinta"><i id="bossPost"></i></div></div></div>
     </div>
+    <div id="mira"><i></i></div>
     <div id="targetMark"></div>
     <div id="saida"><span><b></b><small></small></span><i></i></div>
     <div id="hurtDir"><i></i></div>
@@ -360,7 +361,7 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
           <dt><kbd>Click</kbd> <kbd>J</kbd></dt><dd>Attack. Hold for a heavy blow, it breaks a guard</dd>
           <dt><kbd>Right click</kbd> <kbd>K</kbd></dt><dd>Hold to block. Tap just before a blow to parry it</dd>
           <dt><kbd>Space</kbd></dt><dd>Dodge. Time it well to unleash a shadow cut</dd>
-          <dt><kbd>Tab</kbd> <kbd>Middle click</kbd></dt><dd>Switch target</dd>
+          <dt><kbd>Tab</kbd> <kbd>Middle click</kbd></dt><dd>Lock on an enemy, or let go. Flick the mouse to change target</dd>
           <dt><kbd>Q</kbd></dt><dd>Ki Art of the weapon in your hand: <span class="nomeArte">Ki Art</span></dd>
           <dt><kbd>E</kbd></dt><dd>Execute an enemy whose posture is broken</dd>
           <dt><kbd>R</kbd></dt><dd>Sheathe or draw the weapon</dd>
@@ -447,6 +448,10 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
       <h1 id="dueloFim" class="gold">勝</h1>
       <h3 id="dueloTexto"></h3>
       <div id="dueloStats" class="stats"></div>
+      <section id="dueloTroca" aria-label="For the rematch" hidden>
+        <h4>Weapon <span id="trocaArma"></span></h4><div id="trocaArmas" role="group" aria-label="Weapon"></div>
+        <h4>Outfit <span id="trocaTraje"></span></h4><div id="trocaTrajes" role="group" aria-label="Outfit"></div>
+      </section>
       <p id="dueloRecado" role="status"></p>
       <button id="btnDenovo" class="btn primary">Rematch</button>
       <div class="botoes"><button id="btnOutro" class="btn" hidden>Another rival</button><button id="btnMenuDuelo" class="btn">Main menu</button></div>
