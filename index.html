@@ -4,8 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Sumikage 墨影</title>
-  <script type="module" crossorigin src="./assets/main-D1GHyi46.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/main-CLIhpzqW.css">
+  <script type="module" crossorigin src="./assets/main-BPReMbiy.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/rede-BNLGElb1.js">
+  <link rel="stylesheet" crossorigin href="./assets/main-diJ79V5t.css">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Sumikage 墨影">
   <meta property="og:description" content="A samurai hack and slash painted in ink. Plays in the browser, on computers and phones.">
@@ -237,7 +238,7 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
   <script>
     try {
       const le = (k) => JSON.parse(localStorage.getItem(k) || '{}'), d = le('sumikage.saga'), t = d.torre || {};
-      if (!(le('sumikage.cenas').noite || localStorage.getItem('sumikage.records') || d.runs || d.total || d.melhor || d.ponto || t.runs || t.melhor || t.ponto)) document.documentElement.classList.add('estreia');
+      if (!(/[?&]duel=/.test(location.search) || le('sumikage.cenas').noite || localStorage.getItem('sumikage.records') || d.runs || d.total || d.melhor || d.ponto || t.runs || t.melhor || t.ponto)) document.documentElement.classList.add('estreia');
     } catch { /* storage unavailable: the menu, as always */ }
   </script>
   <canvas id="view"></canvas>
@@ -322,6 +323,7 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
         <button id="btnNova" type="button" hidden><svg class="pincel" viewBox="0 0 430 112" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#pincelA)"><path d="M14 58C22 26 60 20 128 19c98-3 196-6 268 6 22 4 24 18 8 26 14 6 10 20-8 25-58 16-190 18-292 17C50 92 10 88 14 58Z"/></g><path filter="url(#pincelB)" d="M36 50c40-20 160-20 236-14 24 4 26 36 2 42-70 8-190 8-230 0-18-6-20-20-8-28Z"/></svg><b>New story</b></button>
         <button id="btnTorre" type="button"><svg class="pincel" viewBox="0 0 430 112" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#pincelA)"><path d="M14 58C22 26 60 20 128 19c98-3 196-6 268 6 22 4 24 18 8 26 14 6 10 20-8 25-58 16-190 18-292 17C50 92 10 88 14 58Z"/></g><path filter="url(#pincelB)" d="M36 50c40-20 160-20 236-14 24 4 26 36 2 42-70 8-190 8-230 0-18-6-20-20-8-28Z"/></svg><b>Shadow Tower</b></button>
         <i class="quebra"></i>
+        <button id="btnDuelo" type="button" data-folha="folhaDuelo" hidden><svg class="pincel" viewBox="0 0 430 112" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#pincelA)"><path d="M14 58C22 26 60 20 128 19c98-3 196-6 268 6 22 4 24 18 8 26 14 6 10 20-8 25-58 16-190 18-292 17C50 92 10 88 14 58Z"/></g><path filter="url(#pincelB)" d="M36 50c40-20 160-20 236-14 24 4 26 36 2 42-70 8-190 8-230 0-18-6-20-20-8-28Z"/></svg><b>Duel a friend</b></button>
         <button type="button" data-folha="folhaControles"><svg class="pincel" viewBox="0 0 430 112" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#pincelA)"><path d="M14 58C22 26 60 20 128 19c98-3 196-6 268 6 22 4 24 18 8 26 14 6 10 20-8 25-58 16-190 18-292 17C50 92 10 88 14 58Z"/></g><path filter="url(#pincelB)" d="M36 50c40-20 160-20 236-14 24 4 26 36 2 42-70 8-190 8-230 0-18-6-20-20-8-28Z"/></svg><b>Controls</b></button>
         <button type="button" data-folha="folhaOpcoes"><svg class="pincel" viewBox="0 0 430 112" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#pincelA)"><path d="M14 58C22 26 60 20 128 19c98-3 196-6 268 6 22 4 24 18 8 26 14 6 10 20-8 25-58 16-190 18-292 17C50 92 10 88 14 58Z"/></g><path filter="url(#pincelB)" d="M36 50c40-20 160-20 236-14 24 4 26 36 2 42-70 8-190 8-230 0-18-6-20-20-8-28Z"/></svg><b>Options</b></button>
       </nav>
@@ -341,6 +343,13 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
         <div class="lado"><h4>How points are counted</h4><dl id="placarRegras"></dl><p>Style never pays more than the floor itself. A tie goes to the faster climb.</p></div>
         <div id="placarMeu"></div>
         <footer><button type="button" id="placarSobe" class="btn primary">Climb</button><button type="button" class="voltar"><kbd>Esc</kbd> Back</button></footer>
+      </section>
+      <section id="folhaDuelo" class="folha" aria-label="Duel a friend" inert>
+        <header><i class="selo">決</i><div><h3>Duel a friend</h3><p id="dueloDiz"></p></div></header>
+        <p id="dueloRegra"></p>
+        <div id="dueloLink" hidden><input id="dueloUrl" type="text" readonly aria-label="Invite link"><button type="button" id="dueloCopia" class="btn primary">Copy link</button></div>
+        <p id="dueloNota" role="status"></p>
+        <footer><button type="button" id="dueloBusca" class="btn primary" hidden>Find a rival</button><button type="button" id="dueloVai" class="btn primary">Create invite link</button><button type="button" class="voltar"><kbd>Esc</kbd> Back</button></footer>
       </section>
       <section id="folhaControles" class="folha" aria-label="Controls" inert>
         <h3>Controls</h3>
@@ -430,6 +439,17 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
       <div id="winHonra" class="ganhos"></div>
       <button id="btnAgain" class="btn primary">New journey</button>
       <div class="botoes"><button id="btnMenuFim" class="btn">The Hideout</button></div>
+    </div>
+  </div>
+
+  <div id="screen-duelo" class="screen hidden">
+    <div class="panel end">
+      <h1 id="dueloFim" class="gold">勝</h1>
+      <h3 id="dueloTexto"></h3>
+      <div id="dueloStats" class="stats"></div>
+      <p id="dueloRecado" role="status"></p>
+      <button id="btnDenovo" class="btn primary">Rematch</button>
+      <div class="botoes"><button id="btnOutro" class="btn" hidden>Another rival</button><button id="btnMenuDuelo" class="btn">Main menu</button></div>
     </div>
   </div>
 
