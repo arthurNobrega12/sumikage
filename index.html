@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Sumikage 墨影</title>
-  <script type="module" crossorigin src="./assets/main-DwIf0cH4.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/main-DAdoiUvf.css">
+  <script type="module" crossorigin src="./assets/main-D1GHyi46.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/main-CLIhpzqW.css">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Sumikage 墨影">
   <meta property="og:description" content="A samurai hack and slash painted in ink. Plays in the browser, on computers and phones.">
@@ -279,6 +279,7 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
     <div id="floorInfo"><div id="mon"><i></i><span id="monVal">0</span></div><span id="floorKanji">第一景</span><small id="floorName">Stage 1</small></div>
     <div id="mapa"><i class="papel"></i><canvas id="minimap" width="400" height="400"></canvas><i class="anel"></i><b>北</b></div>
     <div id="objective"><div class="row"><span id="objArrow"></span><b id="objText"></b></div><div class="row2"><small id="objSub"></small><i id="objDist"></i></div><div id="objProva"></div></div>
+    <div id="pontos" class="hidden"><b>0</b><small></small></div>
     <div id="combo" class="hidden"><i class="traco"></i><span id="comboN">0</span><small>hits</small><em id="comboRank"></em><i id="comboTempo"></i></div>
     <div id="leitura" class="hidden"></div>
     <div id="weapon"><i class="lamina"></i><span id="weaponName">Iron Katana</span></div>
@@ -334,14 +335,21 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
         <div id="casaCorpo"></div>
         <footer><p id="casaDescr"></p><button type="button" id="casaTenta">Try it</button><button type="button" id="casaLab">Combat Lab</button><button type="button" id="casaAcao"></button><button type="button" class="voltar"><kbd>Esc</kbd> Back</button></footer>
       </section>
+      <section id="folhaPlacar" class="folha" aria-label="Shadow Tower: the board" inert>
+        <header><i class="selo">塔</i><div><h3>Shadow Tower</h3><p id="placarNota"></p></div><div id="placarAbas"><button type="button" data-q="sempre" class="on">All time</button><button type="button" data-q="semana">This week</button></div></header>
+        <ol id="placarLista"></ol>
+        <div class="lado"><h4>How points are counted</h4><dl id="placarRegras"></dl><p>Style never pays more than the floor itself. A tie goes to the faster climb.</p></div>
+        <div id="placarMeu"></div>
+        <footer><button type="button" id="placarSobe" class="btn primary">Climb</button><button type="button" class="voltar"><kbd>Esc</kbd> Back</button></footer>
+      </section>
       <section id="folhaControles" class="folha" aria-label="Controls" inert>
         <h3>Controls</h3>
         <dl>
           <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd>
           <dt><kbd>Mouse</kbd></dt><dd>Turn the camera (click to lock)</dd>
           <dt><kbd>Wheel</kbd> <kbd>Z</kbd><kbd>C</kbd></dt><dd>Zoom and turn the camera</dd>
-          <dt><kbd>Click</kbd> <kbd>J</kbd></dt><dd>Attack. Hold for a heavy blow</dd>
-          <dt><kbd>Right click</kbd> <kbd>K</kbd></dt><dd>Block or parry. Click while blocking to break guard</dd>
+          <dt><kbd>Click</kbd> <kbd>J</kbd></dt><dd>Attack. Hold for a heavy blow, it breaks a guard</dd>
+          <dt><kbd>Right click</kbd> <kbd>K</kbd></dt><dd>Hold to block. Tap just before a blow to parry it</dd>
           <dt><kbd>Space</kbd></dt><dd>Dodge. Time it well to unleash a shadow cut</dd>
           <dt><kbd>Tab</kbd> <kbd>Middle click</kbd></dt><dd>Switch target</dd>
           <dt><kbd>Q</kbd></dt><dd>Ki Art of the weapon in your hand: <span class="nomeArte">Ki Art</span></dd>
@@ -366,6 +374,7 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
         <button type="button" class="voltar"><kbd>Esc</kbd> Back</button>
       </section>
     </div>
+    <button id="btnPlacar" type="button" data-folha="folhaPlacar" aria-label="Shadow Tower: the board of the climbers"><i class="corda"></i><i class="corda"></i><span class="topo"><i class="selo">塔</i><span><b>Shadow Tower</b><small id="placarSub">Top climbers</small></span></span><span id="placarLinhas"></span><span id="placarPe"></span></button>
     <button id="btnCasa" type="button" data-folha="folhaCasa" aria-label="The Hideout: weapons, outfits and training"><i class="viga"></i><i class="corda"></i><i class="corda"></i><span class="pano"><i class="sombra"></i><i class="lado"></i><i class="lado"></i><span class="dentro"><span class="kanji">隠れ家</span><span class="nome"><svg class="pincel" viewBox="0 0 430 112" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#pincelA)"><path d="M14 58C22 26 60 20 128 19c98-3 196-6 268 6 22 4 24 18 8 26 14 6 10 20-8 25-58 16-190 18-292 17C50 92 10 88 14 58Z"/></g><path filter="url(#pincelB)" d="M36 50c40-20 160-20 236-14 24 4 26 36 2 42-70 8-190 8-230 0-18-6-20-20-8-28Z"/></svg><b>The Hideout</b></span><span class="tem">Weapons · Outfits<br>Training</span></span><span class="recado" id="casaRecado" hidden></span></span></button>
     <div id="casaCorte" aria-hidden="true"></div>
     <p id="records" class="records"></p>
@@ -405,10 +414,11 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
     <div class="panel end">
       <h1 class="red">散</h1>
       <h3>You fell into the ink</h3>
+      <div id="deadPlacar" hidden></div>
       <div id="deadStats" class="stats"></div>
       <div id="deadHonra" class="ganhos"></div>
       <button id="btnRetry" class="btn primary">Try again</button>
-      <div class="botoes"><button id="btnNovaMorte" class="btn">New journey</button><button id="btnDojoMorte" class="btn">The Hideout</button></div>
+      <div class="botoes"><button id="btnNovaMorte" class="btn">New journey</button><button id="btnParede" class="btn hidden">The wall</button><button id="btnDojoMorte" class="btn">The Hideout</button></div>
     </div>
   </div>
 
