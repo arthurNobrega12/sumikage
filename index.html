@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Sumikage 墨影</title>
-  <script type="module" crossorigin src="./assets/main-CJ5ZkD4r.js"></script>
+  <script type="module" crossorigin src="./assets/main-Bz7uhFYA.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rede-BzNkl96G.js">
-  <link rel="stylesheet" crossorigin href="./assets/main-BnIa_H-X.css">
+  <link rel="stylesheet" crossorigin href="./assets/main-Bezhq8jo.css">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Sumikage 墨影">
   <meta property="og:description" content="A samurai hack and slash painted in ink. Plays in the browser, on computers and phones.">
@@ -238,7 +238,7 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
   <script>
     try {
       const le = (k) => JSON.parse(localStorage.getItem(k) || '{}'), d = le('sumikage.saga'), t = d.torre || {};
-      if (!(/[?&]duel=/.test(location.search) || le('sumikage.cenas').noite || localStorage.getItem('sumikage.records') || d.runs || d.total || d.melhor || d.ponto || t.runs || t.melhor || t.ponto)) document.documentElement.classList.add('estreia');
+      if (!(/[?&](duel|czy_invite|instantJoin)=/.test(location.search) || le('sumikage.cenas').noite || localStorage.getItem('sumikage.records') || d.runs || d.total || d.melhor || d.ponto || t.runs || t.melhor || t.ponto)) document.documentElement.classList.add('estreia');
     } catch { /* storage unavailable: the menu, as always */ }
   </script>
   <canvas id="view"></canvas>
@@ -353,7 +353,7 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
         <div id="dueloLink" hidden><input id="dueloUrl" type="text" readonly aria-label="Invite link"><button type="button" id="dueloCopia" class="btn primary">Copy link</button></div>
         <p id="dueloNota" role="status"></p>
         <div id="dueloLado" hidden><div id="dueloAbas"><button type="button" data-q="premios">Rewards</button><button type="button" data-q="lista">Ranking</button></div><div id="dueloPremios"></div><ol id="dueloLista" hidden></ol></div>
-        <footer><button type="button" id="dueloBusca" class="btn primary" hidden>Find a rival</button><button type="button" id="dueloVai" class="btn primary">Create invite link</button><button type="button" class="voltar"><kbd>Esc</kbd> Back</button></footer>
+        <footer><button type="button" id="dueloBusca" class="btn primary" hidden>Find a rival</button><button type="button" id="dueloVai" class="btn primary">Create invite link</button><button type="button" id="dueloDados" class="miudo" data-folha="folhaDados">Privacy</button><button type="button" class="voltar"><kbd>Esc</kbd> Back</button></footer>
       </section>
       <section id="folhaControles" class="folha" aria-label="Controls" inert>
         <h3>Controls</h3>
@@ -384,6 +384,18 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
           <label>On-screen tips <input type="checkbox" id="menHints" checked /></label>
           <label>Always play full scenes <input type="checkbox" id="menCenas" /></label>
         </div>
+        <footer><button type="button" class="voltar"><kbd>Esc</kbd> Back</button><button type="button" class="miudo" data-folha="folhaDados">Privacy</button></footer>
+      </section>
+      <section id="folhaDados" class="folha" aria-label="Privacy" inert>
+        <h3>Privacy</h3>
+        <dl>
+          <dt>Your progress</dt><dd>Kept in this browser<span class="so-portal">, and in your CrazyGames account when you are signed in</span>.</dd>
+          <dt>The ranking</dt><dd>Our server keeps a made-up name, your points, wins and losses, and a random number that stands for your save. No e-mail and no real name.</dd>
+          <dt>Finding a rival</dt><dd>A note with your points and a key that is thrown away goes to public notice boards (Nostr). It is there to be passed on, not to be kept.</dd>
+          <dt>The duel</dt><dd>It travels encrypted through a relay run by Cloudflare, so your rival never sees your internet address.<span class="so-portal"> A friend you invite sees your CrazyGames name.</span></dd>
+          <dt>Internet address</dt><dd>The relay, the ranking and the boards see it, as any website does. The game does not save it.</dd>
+          <dt>What for</dt><dd>Only to make the duel work. The game does not sell any of this, nor use it for ads.<span class="so-portal"> CrazyGames has a privacy policy of its own.</span></dd>
+        </dl>
         <button type="button" class="voltar"><kbd>Esc</kbd> Back</button>
       </section>
     </div>
