@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Sumikage 墨影</title>
-  <script type="module" crossorigin src="./assets/main-Bz7uhFYA.js"></script>
+  <script type="module" crossorigin src="./assets/main-YjFS1sVo.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rede-BzNkl96G.js">
-  <link rel="stylesheet" crossorigin href="./assets/main-Bezhq8jo.css">
+  <link rel="stylesheet" crossorigin href="./assets/main-DPh7jCW9.css">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Sumikage 墨影">
   <meta property="og:description" content="A samurai hack and slash painted in ink. Plays in the browser, on computers and phones.">
@@ -278,7 +278,7 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
       </div>
     </div>
     <div id="floorInfo"><div id="mon"><i></i><span id="monVal">0</span></div><span id="floorKanji">第一景</span><small id="floorName">Stage 1</small></div>
-    <div id="marco" aria-live="polite"><b>印</b><span>Checkpoint<small></small></span></div>
+    <div id="marco" aria-live="polite"><b>印</b><span>Journey saved<small></small></span></div>
     <div id="mapa"><i class="papel"></i><canvas id="minimap" width="400" height="400"></canvas><i class="anel"></i><b>北</b></div>
     <div id="objective"><div class="row"><span id="objArrow"></span><b id="objText"></b></div><div class="row2"><small id="objSub"></small><i id="objDist"></i></div><div id="objProva"></div></div>
     <div id="pontos" class="hidden"><b>0</b><small></small></div>
@@ -442,8 +442,10 @@ if (globalThis.__tela.toque && typeof DecompressionStream === 'function') {
       <div id="deadPlacar" hidden></div>
       <div id="deadStats" class="stats"></div>
       <div id="deadHonra" class="ganhos"></div>
-      <button id="btnRetry" class="btn primary">Try again</button>
-      <div class="botoes"><button id="btnNovaMorte" class="btn">New journey</button><button id="btnParede" class="btn hidden">The wall</button><button id="btnDojoMorte" class="btn">The Hideout</button></div>
+      <button id="btnAnuncio" class="btn primary" type="button" hidden><b><svg viewBox="0 0 26 20" aria-hidden="true"><rect x="1.2" y="1.2" width="23.6" height="17.6" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M10 5.6v8.8l7.4-4.4z" fill="currentColor"/></svg>Rise again</b><small></small></button>
+      <button id="btnRetry" class="btn primary" type="button">New journey</button>
+      <p id="deadRecado" role="status"></p>
+      <div class="botoes"><button id="btnParede" class="btn hidden">The wall</button><button id="btnDojoMorte" class="btn">The Hideout</button></div>
     </div>
   </div>
 
