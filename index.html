@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Sumikage 墨影</title>
-  <script type="module" crossorigin src="./assets/main-DgFHjKuG.js"></script>
+  <script type="module" crossorigin src="./assets/main-BoaQrhxK.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rede-BzNkl96G.js">
   <link rel="stylesheet" crossorigin href="./assets/main-RsKN8B1s.css">
   <meta property="og:type" content="website">
@@ -20,7 +20,8 @@
 const tela = globalThis.__tela ??= (() => {
   const BAIXA = 330, raiz = document.documentElement, antes = new WeakMap(), dedo = (q) => !!globalThis.matchMedia?.(q).matches;
   const T = {
-    toque: dedo('(pointer: coarse)') && !dedo('(any-pointer: fine)'), girada: false, k: 1, w: innerWidth, h: innerHeight,
+    // a laptop with a touch screen has a mouse too; a phone that comes with a pen is still a phone
+    toque: dedo('(pointer: coarse)') && (!dedo('(any-pointer: fine)') || /iPhone|Android.+Mobile/.test(navigator.userAgent)), girada: false, k: 1, w: innerWidth, h: innerHeight,
     // where a finger is, or the place an element takes, as the game sees them: its top is the right side of an upright phone
     x: (e) => (T.girada ? e.clientY : e.clientX) / T.k,
     y: (e) => (T.girada ? T.h - e.clientX / T.k : e.clientY / T.k),
